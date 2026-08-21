@@ -21,7 +21,7 @@ struct FlowStateApp: App {
     }()
 
     var body: some Scene {
-        MenuBarExtra("FlowState", systemImage: "drop.fill") {
+        MenuBarExtra("FlowState", image: "AppImage") {
             RootView()
                 .environment(\.appEnvironment, appEnvironment)
                 .modelContainer(sharedModelContainer)
