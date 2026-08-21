@@ -1,17 +1,18 @@
 # FlowState
 
-A native macOS menu bar app for recurring wellness and productivity reminders.
+A native macOS menu bar app for recurring wellness and productivity reminders. It lives in the menu bar and shows a floating overlay when a reminder fires.
 
 ## Features
 
 - Menu bar app (no dock icon) built with SwiftUI
-- Create recurring reminders like "Drink Water" or "Stretch"
-- Interval-based scheduling with active hours and days
-- System notifications, custom overlay, or both
-- Snooze and dismiss actions
+- Recurring reminders such as Drink Water, Stretch, Rest Eyes, Stand Up, and Breathe
+- Interval scheduling from 1 minute up, with active hours and weekdays
+- Custom overlay window (Snooze, Dismiss, auto-dismiss, optional sound)
+- Fire a reminder immediately from the list
 - Preset templates for quick setup
 - Launch at login
 - SwiftData persistence
+- Quit from the menu bar window
 
 ## Requirements
 
@@ -24,7 +25,6 @@ A native macOS menu bar app for recurring wellness and productivity reminders.
 2. Select the **FlowState** scheme
 3. Build and run (`Cmd+R`)
 4. Click the droplet icon in the menu bar to manage reminders
-5. Grant notification permission when prompted
 
 ## Project Structure
 
@@ -32,8 +32,8 @@ A native macOS menu bar app for recurring wellness and productivity reminders.
 FlowState/
   App/           Application entry point and environment
   Models/        SwiftData models
-  Views/         SwiftUI views
-  Services/      Scheduling, notifications, overlay
+  Views/         SwiftUI views (list, editor, settings, overlay)
+  Services/      Scheduler, overlay window, launch at login
   Utilities/     Date helpers and presets
   Resources/     Assets and Info.plist
 FlowStateTests/  Unit tests
@@ -42,9 +42,10 @@ FlowStateTests/  Unit tests
 ## Usage Tips
 
 - Use **Presets** (sparkles button) to add common reminders quickly
-- Set active hours so reminders only fire during work hours
-- Choose notification style per reminder: System, Overlay, or Both
-- Configure global snooze duration and overlay auto-dismiss in Settings
+- Set active hours so reminders only fire during those times
+- Use the bell badge on a reminder to fire it now
+- Configure snooze duration, overlay auto-dismiss, and sound in Settings
+- Overlay look, size, and position live in `OverlayView.swift` and `OverlayWindowService.swift`
 
 ## License
 
