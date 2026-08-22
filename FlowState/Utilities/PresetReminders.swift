@@ -33,7 +33,7 @@ enum PresetReminders {
         ),
         PresetReminder(
             title: "Rest Eyes",
-            message: "Look at something 20 feet away for 20 seconds.",
+            message: "Look at something 6 meters away for 20 seconds.",
             icon: "eye.fill",
             intervalMinutes: 20
         ),

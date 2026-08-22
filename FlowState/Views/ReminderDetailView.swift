@@ -2,12 +2,13 @@ import SwiftData
 import SwiftUI
 
 struct ReminderDetailView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appEnvironment) private var appEnvironment
 
     private let reminder: Reminder?
     private let preset: PresetReminder?
+    private let onCancel: () -> Void
+    private let onSave: () -> Void
 
     @State private var title: String
     @State private var message: String
@@ -17,10 +18,18 @@ struct ReminderDetailView: View {
     @State private var activeEndTime: Date
     @State private var activeDays: Set<Int>
     @State private var isEnabled: Bool
+    @State private var playSound: Bool
 
-    init(reminder: Reminder? = nil, preset: PresetReminder? = nil) {
+    init(
+        reminder: Reminder? = nil,
+        preset: PresetReminder? = nil,
+        onCancel: @escaping () -> Void = {},
+        onSave: @escaping () -> Void = {}
+    ) {
         self.reminder = reminder
         self.preset = preset
+        self.onCancel = onCancel
+        self.onSave = onSave
 
         let defaults = reminder ?? preset?.makeReminder()
         _title = State(initialValue: defaults?.title ?? "")
@@ -29,8 +38,9 @@ struct ReminderDetailView: View {
         _intervalMinutes = State(initialValue: defaults?.intervalMinutes ?? 60)
         _activeStartTime = State(initialValue: defaults?.activeStartTime ?? DateHelpers.time(hour: 9, minute: 0))
         _activeEndTime = State(initialValue: defaults?.activeEndTime ?? DateHelpers.time(hour: 17, minute: 0))
-        _activeDays = State(initialValue: Set(defaults?.activeDays ?? [1, 2, 3, 4, 5]))
+        _activeDays = State(initialValue: Set(defaults?.activeDays ?? [1, 2, 3, 4, 5, 6, 7]))
         _isEnabled = State(initialValue: defaults?.isEnabled ?? true)
+        _playSound = State(initialValue: defaults?.playSound ?? false)
     }
 
     private var canSave: Bool {
@@ -44,8 +54,35 @@ struct ReminderDetailView: View {
         return "Every \(intervalMinutes) minutes"
     }
 
+    private var screenTitle: String {
+        reminder == nil ? "New Reminder" : "Edit Reminder"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            HStack {
+                Button("Cancel") { onCancel() }
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.borderless)
+
+                Spacer()
+
+                Text(screenTitle)
+                    .font(.headline)
+
+                Spacer()
+
+                Button("Save") { save() }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderless)
+                    .fontWeight(.semibold)
+                    .disabled(!canSave)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            Divider()
+
             Form {
                 Section("Reminder") {
                     TextField("Title", text: $title)
@@ -54,6 +91,7 @@ struct ReminderDetailView: View {
                         .lineLimit(2...4)
 
                     Toggle("Enabled", isOn: $isEnabled)
+                    Toggle("Play sound", isOn: $playSound)
                 }
 
                 Section("Icon") {
@@ -87,25 +125,8 @@ struct ReminderDetailView: View {
                 }
             }
             .formStyle(.grouped)
-
-            Divider()
-
-            HStack {
-                Button("Cancel") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-
-                Spacer()
-
-                Button("Save") { save() }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!canSave)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(.bar)
         }
-        .navigationTitle(reminder == nil ? "New Reminder" : "Edit Reminder")
+        .toolbar(.hidden)
     }
 
     private func toggleDay(_ day: Int) {
@@ -132,6 +153,8 @@ struct ReminderDetailView: View {
             reminder.activeEndTime = activeEndTime
             reminder.activeDays = sortedDays
             reminder.isEnabled = isEnabled
+            reminder.playSound = playSound
+            print("[UI SAVE EDIT] save() — \"\(trimmedTitle)\" interval=\(intervalMinutes)m enabled=\(isEnabled)")
             try? modelContext.save()
             appEnvironment?.schedulerService.refreshReminder(id: reminder.id)
         } else {
@@ -143,14 +166,16 @@ struct ReminderDetailView: View {
                 activeStartTime: activeStartTime,
                 activeEndTime: activeEndTime,
                 activeDays: sortedDays,
-                isEnabled: isEnabled
+                isEnabled: isEnabled,
+                playSound: playSound
             )
+            print("[UI SAVE NEW] save() — \"\(trimmedTitle)\" interval=\(intervalMinutes)m enabled=\(isEnabled)")
             modelContext.insert(newReminder)
             try? modelContext.save()
             appEnvironment?.schedulerService.refreshReminder(id: newReminder.id)
         }
 
-        dismiss()
+        onSave()
     }
 }
 

@@ -12,6 +12,7 @@ final class Reminder {
     var activeEndTime: Date
     var activeDays: [Int]
     var isEnabled: Bool
+    var playSound: Bool = false
     var notificationStyleRaw: String
     var createdAt: Date
 
@@ -28,8 +29,9 @@ final class Reminder {
         intervalMinutes: Int = 60,
         activeStartTime: Date = DateHelpers.time(hour: 9, minute: 0),
         activeEndTime: Date = DateHelpers.time(hour: 17, minute: 0),
-        activeDays: [Int] = [1, 2, 3, 4, 5],
+        activeDays: [Int] = [1, 2, 3, 4, 5, 6, 7],
         isEnabled: Bool = true,
+        playSound: Bool = false,
         notificationStyle: NotificationStyle = .overlay,
         createdAt: Date = .now
     ) {
@@ -42,6 +44,7 @@ final class Reminder {
         self.activeEndTime = activeEndTime
         self.activeDays = activeDays
         self.isEnabled = isEnabled
+        self.playSound = playSound
         self.notificationStyleRaw = notificationStyle.rawValue
         self.createdAt = createdAt
     }

@@ -8,8 +8,12 @@ final class AppEnvironment: ObservableObject {
     private(set) var isBootstrapped = false
 
     func bootstrap(modelContext: ModelContext) async {
-        guard !isBootstrapped else { return }
+        guard !isBootstrapped else {
+            print("[STARTUP] bootstrap() — already bootstrapped, skipping")
+            return
+        }
 
+        print("[STARTUP] bootstrap() — creating settings + starting scheduler")
         _ = AppSettings.fetchOrCreate(in: modelContext)
         schedulerService.start(modelContext: modelContext)
         isBootstrapped = true

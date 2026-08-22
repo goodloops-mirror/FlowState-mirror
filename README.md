@@ -44,7 +44,8 @@ FlowStateTests/  Unit tests
 - Use **Presets** (sparkles button) to add common reminders quickly
 - Set active hours so reminders only fire during those times
 - Use the bell badge on a reminder to fire it now
-- Configure snooze duration, overlay auto-dismiss, and sound in Settings
+- Configure snooze duration and overlay auto-dismiss in Settings
+- Turn on **Play sound** per reminder if you want an audio cue
 - Overlay look, size, and position live in `OverlayView.swift` and `OverlayWindowService.swift`
 
 ## License

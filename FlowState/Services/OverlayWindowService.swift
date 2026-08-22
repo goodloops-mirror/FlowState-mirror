@@ -8,6 +8,8 @@ final class OverlayWindowService {
 
     private var panel: NSPanel?
     private var dismissTask: Task<Void, Never>?
+    private var queue: [(reminder: Reminder, settings: AppSettings, onSnooze: () -> Void, onDismiss: () -> Void)] = []
+    private var isShowingOverlay = false
 
     private init() {}
 
@@ -17,19 +19,75 @@ final class OverlayWindowService {
         onSnooze: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
+        let entry = (reminder: reminder, settings: settings, onSnooze: onSnooze, onDismiss: onDismiss)
+
+        if isShowingOverlay {
+            if queue.contains(where: { $0.reminder.id == reminder.id }) {
+                print("[OVERLAY SHOW] show() — \"\(reminder.title)\" already queued, skipping duplicate (queue=\(queue.count))")
+            } else {
+                queue.append(entry)
+                print("[OVERLAY SHOW] show() — \"\(reminder.title)\" queued (isShowingOverlay=true, queue=\(queue.count))")
+            }
+        } else {
+            print("[OVERLAY SHOW] show() — \"\(reminder.title)\" presenting immediately")
+            present(entry)
+        }
+    }
+
+    func hide() {
+        print("[OVERLAY HIDE] hide() — isShowingOverlay=\(isShowingOverlay) queue=\(queue.count)")
         dismissTask?.cancel()
-        panel?.orderOut(nil)
+        dismissTask = nil
+
+        let currentPanel = panel
         panel = nil
+        isShowingOverlay = false
+
+        if let currentPanel {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.2
+                currentPanel.animator().alphaValue = 0
+            }, completionHandler: {
+                currentPanel.orderOut(nil)
+            })
+        }
+
+        showNext()
+    }
+
+    private func showNext() {
+        guard !queue.isEmpty else {
+            print("[OVERLAY NEXT] showNext() — queue empty, done")
+            return
+        }
+        let next = queue.removeFirst()
+        print("[OVERLAY NEXT] showNext() — next=\"\(next.reminder.title)\" remaining=\(queue.count)")
+
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else {
+                print("[OVERLAY NEXT] showNext() — task cancelled before present")
+                return
+            }
+            self?.present(next)
+        }
+    }
+
+    private func present(_ entry: (reminder: Reminder, settings: AppSettings, onSnooze: () -> Void, onDismiss: () -> Void)) {
+        print("[OVERLAY PRESENT] present() — \"\(entry.reminder.title)\" autoDismiss=\(entry.settings.overlayAutoDismissSeconds)s")
+        isShowingOverlay = true
 
         let contentView = OverlayView(
-            reminder: reminder,
-            autoDismissSeconds: settings.overlayAutoDismissSeconds,
+            reminder: entry.reminder,
+            autoDismissSeconds: entry.settings.overlayAutoDismissSeconds,
             onSnooze: { [weak self] in
-                onSnooze()
+                print("[OVERLAY PRESENT] Snooze tapped for \"\(entry.reminder.title)\"")
+                entry.onSnooze()
                 self?.hide()
             },
             onDismiss: { [weak self] in
-                onDismiss()
+                print("[OVERLAY PRESENT] Dismiss tapped for \"\(entry.reminder.title)\"")
+                entry.onDismiss()
                 self?.hide()
             }
         )
@@ -38,7 +96,6 @@ final class OverlayWindowService {
         hostingView.frame.size = hostingView.intrinsicContentSize
 
         // WINDOW SIZE: floor so the panel never shrinks below these values (points)
-        // Actual size is max(floor, SwiftUI intrinsic size from OverlayView)
         let panelWidth = max(360, hostingView.frame.width)
         let panelHeight = max(120, hostingView.frame.height)
 
@@ -48,7 +105,7 @@ final class OverlayWindowService {
             on: NSScreen.main?.visibleFrame ?? .zero
         )
 
-        let panel = NSPanel(
+        let newPanel = NSPanel(
             contentRect: NSRect(origin: origin, size: NSSize(width: panelWidth, height: panelHeight)),
             // WINDOW CHROME: .borderless = no title bar; .nonactivatingPanel = click buttons without focusing the app
             styleMask: [.borderless, .nonactivatingPanel],
@@ -56,55 +113,42 @@ final class OverlayWindowService {
             defer: false
         )
         // Z-ORDER: .floating sits above most app windows; .statusBar is even higher
-        panel.level = .floating
+        newPanel.level = .floating
         // COLOR / OPACITY: false + clear so rounded SwiftUI corners show through (no square window fill)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
+        newPanel.isOpaque = false
+        newPanel.backgroundColor = .clear
         // SHADOW: AppKit window drop shadow (in addition to OverlayView's card shadow)
-        panel.hasShadow = true
+        newPanel.hasShadow = true
         // INTERACTION: true would let the user drag the overlay by clicking empty space
-        panel.isMovableByWindowBackground = false
+        newPanel.isMovableByWindowBackground = false
         // SPACES / FULL SCREEN: follow the user across Spaces and sit over full-screen apps
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.contentView = hostingView
+        newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        newPanel.contentView = hostingView
         // OPACITY: start fully transparent for the fade-in below
-        panel.alphaValue = 0
+        newPanel.alphaValue = 0
 
-        self.panel = panel
-        panel.orderFrontRegardless()
+        self.panel = newPanel
+        newPanel.orderFrontRegardless()
 
         // ANIMATION: fade-in duration (seconds) and final opacity (1 = fully visible)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.25
-            panel.animator().alphaValue = 1
+            newPanel.animator().alphaValue = 1
         }
 
-        if settings.playSoundOnNotification {
+        if entry.reminder.playSound {
             NSSound.beep()
         }
 
-        dismissTask = Task {
-            try? await Task.sleep(for: .seconds(settings.overlayAutoDismissSeconds))
-            guard !Task.isCancelled else { return }
-            hide()
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(entry.settings.overlayAutoDismissSeconds))
+            guard !Task.isCancelled else {
+                print("[OVERLAY PRESENT] auto-dismiss cancelled for \"\(entry.reminder.title)\"")
+                return
+            }
+            print("[OVERLAY PRESENT] auto-dismiss firing for \"\(entry.reminder.title)\"")
+            self?.hide()
         }
-    }
-
-    func hide() {
-        dismissTask?.cancel()
-        dismissTask = nil
-
-        guard let panel else { return }
-
-        // ANIMATION: fade-out duration (seconds)
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.2
-            panel.animator().alphaValue = 0
-        }, completionHandler: {
-            panel.orderOut(nil)
-        })
-
-        self.panel = nil
     }
 
     /// POSITION: returns the panel's bottom-left origin.
