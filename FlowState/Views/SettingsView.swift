@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.appEnvironment) private var appEnvironment
     @Query private var settingsQuery: [AppSettings]
 
     @State private var launchAtLogin: Bool = LaunchAtLoginService.isEnabled
@@ -60,12 +61,29 @@ struct SettingsView: View {
                 }
 
                 if let settings {
+                    Section("Scheduling") {
+                        Stepper(value: Binding(
+                            get: { settings.overlapSeparationMinutes },
+                            set: {
+                                settings.overlapSeparationMinutes = $0
+                                save()
+                                appEnvironment?.schedulerService.refreshAllReminders()
+                            }
+                        ), in: 1...3) {
+                            Text("Overlap separation: \(settings.overlapSeparationMinutes) min")
+                        }
+
+                        Text("When reminders would fire at the same time, later ones are delayed by this amount.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     Section("Overlay") {
                         Stepper(value: Binding(
-                            get: { settings.globalSnoozeMinutes },
-                            set: { settings.globalSnoozeMinutes = $0; save() }
+                            get: { settings.snoozeDurationMinutes },
+                            set: { settings.snoozeDurationMinutes = $0; save() }
                         ), in: 1...60) {
-                            Text("Snooze duration: \(settings.globalSnoozeMinutes) min")
+                            Text("Snooze duration: \(settings.snoozeDurationMinutes) min")
                         }
 
                         Stepper(value: Binding(

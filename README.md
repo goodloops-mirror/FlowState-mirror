@@ -48,6 +48,17 @@ FlowStateTests/  Unit tests
 - Turn on **Play sound** per reminder if you want an audio cue
 - Overlay look, size, and position live in `OverlayView.swift` and `OverlayWindowService.swift`
 
+## Versioning
+
+FlowState uses [Semantic Versioning](https://semver.org/); changes are listed in [CHANGELOG.md](CHANGELOG.md).
+For a release, set `MARKETING_VERSION` (and raise `CURRENT_PROJECT_VERSION`) in the Xcode target settings and add a changelog entry.
+
+## Releasing
+
+`scripts/release.sh` builds, signs, notarizes and packages `dist/FlowState-<version>.dmg`.
+It needs a Developer ID Application certificate and a `notarytool` keychain profile
+(`flowstate-notary` by default; override with `NOTARY_PROFILE`).
+
 ## License
 
 Copyright © 2026 FlowState. All rights reserved.
