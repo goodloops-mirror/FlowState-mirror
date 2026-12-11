@@ -61,4 +61,4 @@ It needs a Developer ID Application certificate and a `notarytool` keychain prof
 
 ## License
 
-Copyright © 2026 FlowState. All rights reserved.
+[MIT](LICENSE) © 2026 Hans Hafner

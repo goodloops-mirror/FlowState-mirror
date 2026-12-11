@@ -8,6 +8,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Version
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+### Changed
+
+- FlowState is now open source under the MIT license.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
